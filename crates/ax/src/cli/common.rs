@@ -287,14 +287,13 @@ impl<'a> Args<'a> {
         }
         if args.has("--define-var") {
             for definition in args.list("--define-var") {
-                let mut parts: Vec<&str> = definition.split('=').collect();
-                if parts.last() == Some(&"") {
-                    parts.pop();
+                let Some((key, value)) = definition.split_once('=') else {
+                    return Err(Failure::new(ERR_ARGS, &format!("--define-var needs NAME=VALUE: {definition}")));
+                };
+                if key.is_empty() {
+                    return Err(Failure::new(ERR_ARGS, &format!("--define-var needs a name before '=': {definition}")));
                 }
-                if parts.len() != 2 {
-                    return Err(Failure::silent(ERR_ARGS));
-                }
-                args.define_vars.insert(parts[0].to_string(), parts[1].to_string());
+                args.define_vars.insert(key.to_string(), value.to_string());
             }
         }
         if args.has("--variant") && args.is_used("--variant") {
