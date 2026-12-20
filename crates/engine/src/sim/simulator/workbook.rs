@@ -212,7 +212,13 @@ impl Workbook {
         }
 
         let mut temp_custom_cursors_cnt = match js.get("custom_cursors") {
-            Some(count) => integer(count)? as i32,
+            Some(count) => {
+                let count = integer(count)?;
+                if !(0..=4096).contains(&count) {
+                    return Err(type_error(&format!("custom_cursors is {count}")));
+                }
+                count as i32
+            }
             None => 2,
         };
         if temp_custom_cursors_cnt > self.custom_cursors_cnt && self.custom_cursors_cnt > 2 {

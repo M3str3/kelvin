@@ -348,6 +348,13 @@ fn a_workbook_with_four_cursors_and_formats_loads_back_with_the_same_cursors_and
     assert_eq!(workbook.cursor_formats[3][0].to_format_string(), "5ms");
 }
 
+#[test]
+fn a_workbook_with_more_cursors_than_it_can_hold_is_refused() {
+    use super::workbook::Workbook;
+    let mut workbook = Workbook::default();
+    assert!(workbook.load(r#"{"custom_cursors":2000000000}"#).is_err());
+}
+
 fn ngspice_run(netlist: &str) -> Option<super::ngspice::SimResults> {
     use std::time::Duration;
 
