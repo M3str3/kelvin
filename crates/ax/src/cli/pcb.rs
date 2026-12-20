@@ -277,7 +277,7 @@ fn dxf() -> Command {
                 job.plot.variant = variant.clone();
             }
             require_board_file(args)?;
-            job.plot.plot_footprint_values = args.flag("--exclude-value");
+            job.plot.plot_footprint_values = !args.flag("--exclude-value");
             job.plot.plot_ref_des = !args.flag("--exclude-refdes");
             job.plot_graphic_items_using_contours = args.flag("--use-contours");
             job.polygon_mode = args.flag("--use-contours");
@@ -801,19 +801,19 @@ fn svg() -> Command {
             job.scale = args.float("--scale");
             job.plot.check_zones_before_plot = args.flag("--check-zones");
             job.fit_page_to_board = args.flag("--fit-page-to-board");
+            let mut drawing_sheet = !args.flag("--exclude-drawing-sheet");
             match args.int("--page-size-mode") {
-                0 => job.plot.plot_drawing_sheet = true,
-                1 => job.plot.plot_drawing_sheet = false,
+                1 => drawing_sheet = false,
                 2 => {
                     job.fit_page_to_board = true;
-                    job.plot.plot_drawing_sheet = false;
+                    drawing_sheet = false;
                 }
                 _ => {}
             }
             job.plot.filename = args.input.clone();
             job.base.set_configured_output_path(&args.output);
             job.color_theme = args.string("--theme");
-            job.plot.plot_drawing_sheet = !args.flag("--exclude-drawing-sheet");
+            job.plot.plot_drawing_sheet = drawing_sheet;
             job.base.var_overrides = args.define_vars.clone();
             if let Some(variant) = args.variants.first() {
                 job.plot.variant = variant.clone();
