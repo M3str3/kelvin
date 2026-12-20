@@ -73,7 +73,23 @@ pub fn run(job: &JobsetRun, out: &mut Outcome) -> i32 {
     if !load_project(&project.to_string_lossy()) {
         return ERR_INVALID_INPUT_FILE;
     }
-    let jobset = fs::read_to_string(&job.jobset_file).ok().and_then(|text| Jobset::parse(&text).ok()).unwrap_or_else(|| Jobset::new(Vec::new(), Vec::new()));
+    if job.jobset_file.is_empty() {
+        out.err("The jobset run needs --file JOB_FILE.");
+        return ERR_ARGS;
+    }
+    let jobset = match fs::read_to_string(&job.jobset_file) {
+        Ok(text) => match Jobset::parse(&text) {
+            Ok(jobset) => jobset,
+            Err(error) => {
+                out.err(&format!("The jobset {} could not be read: {error}", job.jobset_file));
+                return ERR_INVALID_INPUT_FILE;
+            }
+        },
+        Err(error) => {
+            out.err(&format!("The jobset {} could not be read: {error}", job.jobset_file));
+            return ERR_INVALID_INPUT_FILE;
+        }
+    };
     if jobset.jobs.iter().any(|entry| matches!(entry.job, Job::SpecialExecute(_)))
         && let Err(refused) = shell_allows_programs(&job.jobset_file)
     {
