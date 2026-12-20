@@ -151,6 +151,23 @@ fn a_remote_with_a_password_or_key_checks_its_sign_in_before_it_changes_anything
     assert_eq!((repository["connection"].as_str(), repository["remote_user"].as_str(), repository["has_password"].as_bool()), (Some("https"), Some("ada"), Some(false)));
 }
 
+#[test]
+fn the_repository_query_hides_a_password_embedded_in_the_remote() {
+    let engine = project("hidden-password");
+    run(&engine, "vcs.init", json!({}));
+    let dir = engine.design().dir.clone();
+    let added = std::process::Command::new("git")
+        .arg("-C")
+        .arg(&dir)
+        .args(["remote", "add", "origin", "https://alice:secret@example.com/x.git"])
+        .status()
+        .unwrap();
+    assert!(added.success());
+    let repository = engine.query("vcs.repository", &json!({})).unwrap();
+    assert_eq!(repository["remote_url"], "https://example.com/x.git");
+    assert_eq!(repository["remote_user"], "alice");
+}
+
 fn missing_source() -> String {
     std::env::temp_dir().join("vcs").join("no-such-repository.git").to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")
 }

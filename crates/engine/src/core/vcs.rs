@@ -397,7 +397,7 @@ fn repository(project: &VcsProject, _: &Args) -> Result<Value, CommandError> {
         "branch": repo.current_branch_name(),
         "upstream": repo.upstream_shorthand(),
         "remote": remote,
-        "remote_url": remote_url,
+        "remote_url": vcs::address_without_user(&remote_url),
         "connection": vcs::address_conn_type(&remote_url).name(),
         "remote_user": vcs::remote_user(&remote_url),
         "has_password": vcs::stored_password(&remote_url),
