@@ -18,6 +18,10 @@ pub fn real_buffer(window: (u32, u32)) -> Option<((u32, u32), (u32, u32))> {
         return None;
     }
     let (limit_x, limit_y) = (window.0 - margin, window.1 - margin);
+    let reachable = compact_1_by_1(u32::MAX >> 2) * 4 * (RAYPACKET_DIM - 1);
+    if limit_x > reachable || limit_y > reachable {
+        return None;
+    }
     let mut real = (0, 0);
     let mut i: u32 = 0;
     loop {
@@ -33,4 +37,19 @@ pub fn real_buffer(window: (u32, u32)) -> Option<((u32, u32), (u32, u32))> {
     }
     let size = ((real.0 + RAYPACKET_DIM * 4) & RAYPACKET_INVMASK, (real.1 + RAYPACKET_DIM * 4) & RAYPACKET_INVMASK);
     Some((size, ((window.0 - size.0) / 2, (window.1 - size.1) / 2)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::real_buffer;
+
+    #[test]
+    fn a_window_beyond_the_reachable_morton_blocks_is_refused() {
+        assert!(real_buffer((2_000_000, 1_000)).is_none());
+    }
+
+    #[test]
+    fn a_normal_window_still_has_its_buffer() {
+        assert!(real_buffer((1600, 900)).is_some());
+    }
 }
