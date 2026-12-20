@@ -105,14 +105,10 @@ fn user_of(url: &str) -> Option<&str> {
 }
 
 pub fn address_without_user(url: &str) -> String {
-    match (url.split_once("://"), user_of(url)) {
-        (Some((scheme, rest)), Some(_)) => {
-            let (authority, path) = rest.split_once('/').map_or((rest, None), |(authority, path)| (authority, Some(path)));
-            let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
-            format!("{scheme}://{host}{}", path.map(|path| format!("/{path}")).unwrap_or_default())
-        }
-        _ => url.to_string(),
-    }
+    let Some((scheme, rest)) = url.split_once("://") else { return url.to_string() };
+    let (authority, path) = rest.split_once('/').map_or((rest, None), |(authority, path)| (authority, Some(path)));
+    let Some((_, host)) = authority.rsplit_once('@') else { return url.to_string() };
+    format!("{scheme}://{host}{}", path.map(|path| format!("/{path}")).unwrap_or_default())
 }
 
 pub fn remote_user(url: &str) -> String {
@@ -164,6 +160,7 @@ mod tests {
         assert_eq!(address_without_user("https://alice@example.com/x/y.git"), "https://example.com/x/y.git");
         assert_eq!(address_without_user("https://alice:secret@example.com"), "https://example.com");
         assert_eq!(address_without_user("https://example.com/x.git"), "https://example.com/x.git");
+        assert_eq!(address_without_user("https://:secret@example.com/x.git"), "https://example.com/x.git");
     }
 
     #[test]

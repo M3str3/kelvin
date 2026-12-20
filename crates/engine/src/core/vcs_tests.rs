@@ -166,6 +166,16 @@ fn the_repository_query_hides_a_password_embedded_in_the_remote() {
     let repository = engine.query("vcs.repository", &json!({})).unwrap();
     assert_eq!(repository["remote_url"], "https://example.com/x.git");
     assert_eq!(repository["remote_user"], "alice");
+    let updated = std::process::Command::new("git")
+        .arg("-C")
+        .arg(&dir)
+        .args(["remote", "set-url", "origin", "https://:secret@example.com/x.git"])
+        .status()
+        .unwrap();
+    assert!(updated.success());
+    let repository = engine.query("vcs.repository", &json!({})).unwrap();
+    assert_eq!(repository["remote_url"], "https://example.com/x.git");
+    assert_eq!(repository["remote_user"], "");
 }
 
 fn missing_source() -> String {
