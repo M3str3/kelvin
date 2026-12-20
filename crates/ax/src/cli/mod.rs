@@ -322,7 +322,9 @@ fn fail(failure: &Failure, out: &mut Outcome) {
 }
 
 fn parse_failure(root: &Command, argv: &[String], error: argparse::ParseError, out: &mut Outcome) {
-    let requested_help = argv.iter().any(|arg| arg == "-h" || arg == "--help");
+    let requested_help = argv.iter().enumerate().any(|(index, arg)| {
+        arg == "--help" || (arg == "-h" && !argv.get(index + 1).is_some_and(|next| !next.starts_with('-')))
+    });
     if !requested_help {
         out.out(&error.message);
     }

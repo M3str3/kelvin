@@ -11,10 +11,13 @@ The stricter of --level and KELVIN_LEVEL wins.
 Codex with approval_policy \"never\" blocks MCP tools that are not marked safe. open, do and render are marked non-destructive and closed-world. To approve every Kelvin tool, set default_tools_approval_mode = \"approve\" under [mcp_servers.kelvin] in ~/.codex/config.toml.";
 
 pub fn answer(args: &[String]) -> Option<String> {
-    if !args.iter().any(|arg| arg == "--help" || arg == "-h") {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let help = words.iter().enumerate().any(|(index, word)| {
+        *word == "--help" || (*word == "-h" && !(matches!(words.as_slice(), ["pcb", "render", ..]) && words.get(index + 1).is_some_and(|next| !next.starts_with('-'))))
+    });
+    if !help {
         return None;
     }
-    let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let studio_flag = words.contains(&"--studio");
     let text = match words.as_slice() {
         ["ax" | "sim", ..]
@@ -158,4 +161,17 @@ fn studio_render() -> String {
         presets.join(", "),
         from_tree(&["pcb", "render"])
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn minus_h_with_a_height_is_not_help() {
+        let render = ["pcb", "render", "-h", "600", "board.kicad_pcb"].map(str::to_string);
+        assert!(super::answer(&render).is_none());
+        let help = ["pcb", "render", "-h"].map(str::to_string);
+        assert!(super::answer(&help).is_some());
+        let preview = ["render", "-h", "600", "out.png"].map(str::to_string);
+        assert!(super::answer(&preview).is_some());
+    }
 }
